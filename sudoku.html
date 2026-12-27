@@ -1,0 +1,1716 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f4fc">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%236a5af9%22/%3E%3Ctext x=%2250%22 y=%2270%22 font-size=%2262%22 font-family=%22Tahoma%22 font-weight=%22bold%22 text-anchor=%22middle%22 fill=%22white%22%3E%DB%B9%3C/text%3E%3C/svg%3E">
+<title>سودوکو — چالش منطق و تمرکز</title>
+<script>
+  try {
+    var __p = JSON.parse(localStorage.getItem('sudoku.prefs.v1') || 'null');
+    if (__p && __p.settings && __p.settings.dark) document.documentElement.dataset.theme = 'dark';
+  } catch (e) {}
+</script>
+<style>
+  /* ---------- Design tokens ---------- */
+  :root{
+    --font: "Vazirmatn", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+    --bg:#f5f4fc;
+    --glow1:rgba(184,166,255,.55);
+    --glow2:rgba(158,226,255,.50);
+    --dot:rgba(99,88,180,.13);
+    --surface:#ffffff;
+    --surface-2:#f6f5fd;
+    --surface-3:#eeecfa;
+    --border:#e7e4f6;
+    --line:#e1ddf1;
+    --line-strong:#b7b1d6;
+    --text:#242047;
+    --muted:#8b86ad;
+    --accent:#6a5af9;
+    --accent-2:#945bff;
+    --grad-a:#6a5af9;
+    --grad-b:#7d4ff2;
+    --accent-soft:#efecff;
+    --peer:#f4f0ff;
+    --same:#e8e0ff;
+    --err:#e5484d;
+    --err-soft:#ffeded;
+    --ok:#18b57f;
+    --overlay:rgba(252,251,255,.72);
+    --shadow-lg:0 40px 80px -40px rgba(45,32,110,.45), 0 18px 40px -30px rgba(45,32,110,.28);
+    --shadow-sm:0 10px 26px -18px rgba(45,32,110,.45);
+    --radius:22px;
+    color-scheme: light;
+  }
+  html[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#0a0c1b;
+    --glow1:rgba(94,74,255,.32);
+    --glow2:rgba(0,190,190,.16);
+    --dot:rgba(200,205,255,.06);
+    --surface:#13182e;
+    --surface-2:#191f3a;
+    --surface-3:#202746;
+    --border:#252d4f;
+    --line:#283055;
+    --line-strong:#414e86;
+    --text:#eceafd;
+    --muted:#8e93bd;
+    --accent:#8b7bff;
+    --accent-2:#a78bfa;
+    --grad-a:#6552ec;
+    --grad-b:#8054e8;
+    --accent-soft:#242b55;
+    --peer:#1b2242;
+    --same:#2c3370;
+    --err:#ff6b70;
+    --err-soft:#3d2030;
+    --overlay:rgba(11,14,30,.76);
+    --shadow-lg:0 40px 80px -40px rgba(0,0,0,.85), 0 18px 40px -30px rgba(0,0,0,.6);
+    --shadow-sm:0 12px 26px -18px rgba(0,0,0,.7);
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:var(--font);
+    background:var(--bg);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow-x:hidden;
+    min-height:100vh;
+    -webkit-tap-highlight-color:transparent;
+    transition:background .3s ease, color .3s ease;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; z-index:-2; pointer-events:none;
+    background:
+      radial-gradient(900px 620px at 88% -10%, var(--glow1), transparent 62%),
+      radial-gradient(760px 640px at -8% 104%, var(--glow2), transparent 60%);
+  }
+  body::after{
+    content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.55;
+    background-image:radial-gradient(var(--dot) 1px, transparent 1.35px);
+    background-size:26px 26px;
+    -webkit-mask-image:radial-gradient(ellipse at 50% 0%, #000, transparent 72%);
+    mask-image:radial-gradient(ellipse at 50% 0%, #000, transparent 72%);
+  }
+  button{font-family:inherit}
+  .cell, .num, .action, .new-game, .btn, .icon-btn, .seg button, .switch{touch-action:manipulation}
+  [hidden]{display:none !important}
+  ::selection{background:var(--accent);color:#fff}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* ---------- Layout ---------- */
+  .app{
+    width:100%; max-width:1080px; margin:0 auto;
+    padding:clamp(14px, 2.6vw, 30px) clamp(12px, 3vw, 28px) 40px;
+    animation:appIn .5s ease both;
+  }
+  @keyframes appIn{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:clamp(14px,2.4vw,22px)}
+  .brand{display:flex; align-items:center; gap:12px; min-width:0}
+  .logo{
+    width:clamp(44px,6vw,54px); height:clamp(44px,6vw,54px); border-radius:17px;
+    display:grid; place-items:center; flex:none;
+    background:linear-gradient(140deg, var(--grad-a), var(--grad-b) 90%);
+    color:#fff; font-size:clamp(22px,3vw,27px); font-weight:800;
+    box-shadow:0 16px 30px -14px var(--accent), inset 0 1px 0 rgba(255,255,255,.35);
+    transform:rotate(-3deg);
+  }
+  .brand h1{margin:0; font-size:clamp(20px,2.6vw,25px); font-weight:800; letter-spacing:-.2px; line-height:1.25}
+  .brand p{margin:2px 0 0; font-size:12px; color:var(--muted); font-weight:500}
+  .top-actions{display:flex; gap:8px; flex:none}
+
+  .icon-btn{
+    width:42px; height:42px; border-radius:13px; border:1px solid var(--border);
+    background:var(--surface); color:var(--muted); cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center;
+    transition:transform .15s ease, color .15s ease, border-color .15s ease, background .15s ease;
+    box-shadow:var(--shadow-sm); padding:0;
+  }
+  .icon-btn svg{width:20px; height:20px}
+  .icon-btn:hover{color:var(--accent); border-color:var(--accent); transform:translateY(-1px)}
+  .icon-btn:active{transform:translateY(0) scale(.97)}
+  .icon-btn:disabled{opacity:.4; cursor:default; transform:none}
+  .icon-btn .i-sun{display:none}
+  html[data-theme="dark"] .icon-btn .i-sun{display:block}
+  html[data-theme="dark"] .icon-btn .i-moon{display:none}
+  .icon-btn.muted .i-sound{display:none}
+  .icon-btn:not(.muted) .i-mute{display:none}
+
+  /* Difficulty segmented */
+  .diff-bar{display:flex; justify-content:center; margin-bottom:clamp(14px,2.2vw,20px)}
+  .seg{
+    display:inline-flex; gap:4px; padding:5px; max-width:100%; overflow-x:auto;
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    box-shadow:var(--shadow-sm); scrollbar-width:none;
+  }
+  .seg::-webkit-scrollbar{display:none}
+  .seg button{
+    border:0; background:transparent; color:var(--muted); cursor:pointer;
+    font-size:13.5px; font-weight:700; padding:9px 16px; border-radius:12px;
+    transition:background .18s ease, color .18s ease, box-shadow .18s ease; white-space:nowrap;
+  }
+  .seg button:hover{color:var(--text)}
+  .seg button.active{
+    background:linear-gradient(135deg, var(--grad-a), var(--grad-b));
+    color:#fff; box-shadow:0 8px 18px -8px var(--accent);
+  }
+
+  /* Main grid */
+  .play{
+    display:grid; grid-template-columns:minmax(0,1fr) 306px;
+    gap:clamp(16px, 2.6vw, 30px); align-items:start;
+  }
+  .board-col{width:100%; max-width:620px; margin:0 auto; min-width:0}
+
+  /* HUD */
+  .hud{display:flex; align-items:stretch; gap:8px; margin-bottom:12px}
+  .chip{
+    display:flex; align-items:center; gap:9px; min-width:0;
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    padding:7px 11px; box-shadow:var(--shadow-sm);
+  }
+  .chip-ic{
+    width:30px; height:30px; border-radius:10px; flex:none;
+    background:var(--accent-soft); color:var(--accent);
+    display:grid; place-items:center;
+  }
+  .chip-ic svg{width:16px; height:16px}
+  .chip > div{display:flex; flex-direction:column; line-height:1.2; min-width:0}
+  .chip span.lb{font-size:10.5px; color:var(--muted); font-weight:600; white-space:nowrap}
+  .chip strong{font-size:14.5px; font-weight:800; letter-spacing:.2px; white-space:nowrap; font-variant-numeric:tabular-nums}
+  .chip.warn strong{color:var(--err)}
+  .chip .dot{width:9px; height:9px; border-radius:50%; background:var(--accent); flex:none; box-shadow:0 0 0 4px var(--accent-soft)}
+  .dot[data-diff="easy"]{background:#1bb37f; box-shadow:0 0 0 4px rgba(27,179,127,.16)}
+  .dot[data-diff="medium"]{background:#6a5af9; box-shadow:0 0 0 4px rgba(106,90,249,.16)}
+  .dot[data-diff="hard"]{background:#f0912a; box-shadow:0 0 0 4px rgba(240,145,42,.16)}
+  .dot[data-diff="expert"]{background:#e5484d; box-shadow:0 0 0 4px rgba(229,72,77,.16)}
+  .hud .pause{margin-inline-start:auto; width:48px; height:auto; min-height:48px; border-radius:14px}
+  .hud .pause .i-play{display:none}
+  .hud .pause.paused .i-play{display:block}
+  .hud .pause.paused .i-pause{display:none}
+
+  /* Board */
+  .board-card{
+    position:relative; background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:10px; box-shadow:var(--shadow-lg);
+  }
+  .board{
+    width:100%; aspect-ratio:1/1; display:grid; grid-template-columns:repeat(9,1fr);
+    direction:ltr; background:var(--surface); border:2px solid var(--line-strong);
+    border-radius:14px; overflow:hidden;
+  }
+  .cell{
+    position:relative; display:flex; align-items:center; justify-content:center;
+    background:var(--surface); cursor:pointer; user-select:none;
+    border-right:1px solid var(--line); border-bottom:1px solid var(--line);
+    font-size:clamp(18px, 3.2vw, 29px); font-weight:600; line-height:1;
+    transition:background .13s ease; min-width:0;
+  }
+  .cell[data-c="2"], .cell[data-c="5"]{border-right:2px solid var(--line-strong)}
+  .cell[data-c="8"]{border-right:0}
+  .cell[data-r="2"], .cell[data-r="5"]{border-bottom:2px solid var(--line-strong)}
+  .cell[data-r="8"]{border-bottom:0}
+  .cell .val{display:block; font-variant-numeric:tabular-nums; pointer-events:none}
+  .cell.given .val{color:var(--text); font-weight:800}
+  .cell.user .val{color:var(--accent); font-weight:700}
+  .cell.peer{background:var(--peer)}
+  .cell.same{background:var(--same)}
+  .cell.same .val{color:var(--accent)}
+  .cell.selected{background:var(--accent-soft); box-shadow:inset 0 0 0 2px var(--accent); z-index:1}
+  .cell.error{background:var(--err-soft)}
+  .cell.error .val{color:var(--err)}
+  .cell.selected.error{box-shadow:inset 0 0 0 2px var(--err)}
+  .cell.reveal{animation:revealFlash 1s ease}
+  .notes{
+    position:absolute; inset:3px; display:grid; grid-template-columns:repeat(3,1fr);
+    grid-template-rows:repeat(3,1fr); pointer-events:none; direction:ltr;
+  }
+  .notes span{
+    display:flex; align-items:center; justify-content:center;
+    font-size:clamp(8px, 1.7vw, 10.5px); font-weight:600; color:var(--muted);
+    line-height:1;
+  }
+  @keyframes revealFlash{
+    0%{background:var(--accent-soft); box-shadow:inset 0 0 0 2px var(--accent)}
+    100%{background:var(--accent-soft); box-shadow:inset 0 0 0 2px transparent}
+  }
+  @keyframes pop{0%{transform:scale(.5); opacity:.1} 65%{transform:scale(1.1)} 100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)} 20%{transform:translateX(-4px)} 40%{transform:translateX(4px)} 60%{transform:translateX(-3px)} 80%{transform:translateX(3px)}}
+
+  /* Board overlay */
+  .board-overlay{
+    position:absolute; inset:0; z-index:5; border-radius:var(--radius);
+    background:var(--overlay); backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px);
+    display:flex; align-items:center; justify-content:center; padding:22px; text-align:center;
+    animation:fadeIn .2s ease;
+  }
+  @keyframes fadeIn{from{opacity:0} to{opacity:1}}
+  .ov-card{max-width:330px; width:100%; animation:ovIn .25s ease both}
+  @keyframes ovIn{from{opacity:0; transform:translateY(8px) scale(.98)} to{opacity:1; transform:none}}
+  .ov-icon{
+    width:62px; height:62px; border-radius:20px; margin:0 auto 12px;
+    display:grid; place-items:center; background:var(--accent-soft); color:var(--accent);
+  }
+  .ov-icon.danger{background:var(--err-soft); color:var(--err)}
+  .ov-icon svg{width:28px; height:28px}
+  .ov-card h3{margin:0 0 6px; font-size:19px; font-weight:800}
+  .ov-card p{margin:0 0 16px; font-size:13px; line-height:1.9; color:var(--muted)}
+  .ov-actions{display:flex; gap:9px; justify-content:center; flex-wrap:wrap}
+  .spinner{
+    width:42px; height:42px; border-radius:50%; margin:0 auto 14px;
+    border:4px solid var(--accent-soft); border-top-color:var(--accent);
+    animation:spin .9s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Panel */
+  .panel{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:15px; box-shadow:var(--shadow-sm); display:flex; flex-direction:column; gap:12px;
+    margin-top:0;
+  }
+  @media (min-width:881px){ .panel{position:sticky; top:22px; margin-top:60px} }
+  .panel.locked .numpad,
+  .panel.locked .actions,
+  .panel.locked .progress{opacity:.42; pointer-events:none}
+
+  .numpad{display:grid; grid-template-columns:repeat(3,1fr); gap:9px; direction:ltr}
+  .num{
+    position:relative; height:62px; border-radius:15px; cursor:pointer;
+    background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+    font-size:25px; font-weight:700; transition:transform .13s ease, border-color .13s ease, color .13s ease, background .13s ease;
+    padding:0;
+  }
+  .num .num-digit{font-variant-numeric:tabular-nums; pointer-events:none}
+  .num .num-count{
+    position:absolute; top:6px; left:9px; font-size:10.5px; font-weight:700;
+    color:var(--muted); pointer-events:none; font-variant-numeric:tabular-nums;
+  }
+  .num:hover{transform:translateY(-2px); border-color:var(--accent); color:var(--accent); background:var(--accent-soft)}
+  .num:active{transform:translateY(0) scale(.97)}
+  .num.done{opacity:.32; pointer-events:none}
+
+  .actions{display:grid; grid-template-columns:1fr 1fr; gap:9px}
+  .action{
+    height:68px; border-radius:15px; border:1px solid var(--border);
+    background:var(--surface-2); color:var(--text); cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    font-size:12.5px; font-weight:700; transition:transform .13s ease, border-color .13s ease, background .13s ease, color .13s ease;
+  }
+  .action svg{width:19px; height:19px; color:var(--muted); transition:color .13s ease}
+  .action:hover{transform:translateY(-2px); border-color:var(--accent)}
+  .action:hover svg{color:var(--accent)}
+  .action:active{transform:translateY(0) scale(.98)}
+  .action.active{
+    background:linear-gradient(135deg, var(--grad-a), var(--grad-b));
+    border-color:transparent; color:#fff; box-shadow:0 12px 26px -14px var(--accent);
+  }
+  .action.active svg{color:#fff}
+  .action:disabled{opacity:.4; cursor:default; transform:none; border-color:var(--border)}
+  .action:disabled svg{color:var(--muted)}
+
+  .new-game{
+    width:100%; height:50px; border-radius:15px; border:0; cursor:pointer;
+    background:linear-gradient(135deg, var(--grad-a), var(--grad-b)); color:#fff;
+    font-size:14.5px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:7px;
+    box-shadow:0 14px 28px -14px var(--accent); transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .new-game svg{width:18px; height:18px}
+  .new-game:hover{transform:translateY(-1px); box-shadow:0 18px 32px -14px var(--accent)}
+  .new-game:active{transform:translateY(0) scale(.99)}
+  .new-game:disabled{opacity:.6; cursor:default}
+
+  .progress{padding:2px 2px 0}
+  .progress-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; font-size:11.5px; font-weight:700; color:var(--muted)}
+  .progress-head strong{font-size:12px; color:var(--accent); font-variant-numeric:tabular-nums}
+  .bar{height:8px; border-radius:99px; background:var(--line); overflow:hidden; direction:rtl}
+  .bar i{display:block; height:100%; width:0%; border-radius:inherit; background:linear-gradient(90deg, var(--grad-a), var(--grad-b)); transition:width .35s ease}
+
+  .tip{
+    margin:0 2px; font-size:11.5px; line-height:1.9; color:var(--muted); text-align:center;
+  }
+  .tip kbd{
+    font-family:inherit; font-size:10.5px; font-weight:700; color:var(--text);
+    background:var(--surface-3); border:1px solid var(--border); border-radius:6px;
+    padding:1px 5px; display:inline-block; line-height:1.5;
+  }
+
+  /* Generic buttons */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    height:46px; padding:0 20px; border-radius:13px; border:1px solid transparent;
+    font-size:14px; font-weight:800; cursor:pointer; transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .btn.primary{
+    background:linear-gradient(135deg, var(--grad-a), var(--grad-b)); color:#fff;
+    box-shadow:0 12px 24px -12px var(--accent);
+  }
+  .btn.primary:hover{transform:translateY(-1px); box-shadow:0 16px 30px -14px var(--accent)}
+  .btn.ghost{background:var(--surface-2); border-color:var(--border); color:var(--text)}
+  .btn.ghost:hover{background:var(--surface-3)}
+  .btn:active{transform:scale(.98)}
+
+  /* Modals */
+  .modal{
+    position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center;
+    padding:18px; background:rgba(18,14,44,.46); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    opacity:0; pointer-events:none; transition:opacity .2s ease;
+  }
+  html[data-theme="dark"] .modal{background:rgba(3,5,14,.66)}
+  .modal.open{opacity:1; pointer-events:auto}
+  .sheet{
+    width:100%; max-width:410px; background:var(--surface); border:1px solid var(--border);
+    border-radius:24px; padding:22px; box-shadow:0 50px 90px -35px rgba(15,10,50,.55);
+    transform:translateY(12px) scale(.98); transition:transform .22s ease;
+    max-height:calc(100dvh - 36px); overflow:auto;
+  }
+  .modal.open .sheet{transform:none}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px}
+  .sheet-head h2{margin:0; font-size:19px; font-weight:800}
+  .sheet-head .icon-btn{width:36px; height:36px; border-radius:11px; box-shadow:none; background:var(--surface-2)}
+  .sheet-head .icon-btn svg{width:16px; height:16px}
+
+  .setting-row{
+    display:flex; align-items:center; justify-content:space-between; gap:14px;
+    padding:14px 2px; border-top:1px solid var(--border); cursor:pointer;
+  }
+  .setting-row:first-of-type{border-top:0; margin-top:4px}
+  .setting-row h4{margin:0 0 3px; font-size:14px; font-weight:700}
+  .setting-row p{margin:0; font-size:11.5px; line-height:1.7; color:var(--muted)}
+  .switch{
+    width:46px; height:27px; border-radius:999px; border:0; cursor:pointer; flex:none;
+    background:var(--line-strong); position:relative; transition:background .2s ease; padding:0;
+  }
+  .switch::after{
+    content:""; position:absolute; top:3px; left:3px; width:21px; height:21px; border-radius:50%;
+    background:#fff; transition:transform .2s ease; box-shadow:0 2px 5px rgba(0,0,0,.25);
+  }
+  .switch[aria-checked="true"]{background:linear-gradient(135deg, var(--grad-a), var(--grad-b))}
+  .switch[aria-checked="true"]::after{transform:translateX(19px)}
+  .sheet-note{
+    margin:14px 0 0; padding-top:13px; border-top:1px solid var(--border);
+    font-size:11px; line-height:1.8; color:var(--muted); text-align:center;
+  }
+
+  /* Win modal */
+  .win-sheet{max-width:430px; text-align:center; position:relative; overflow:hidden}
+  .win-sheet::before{
+    content:""; position:absolute; inset:0 0 auto; height:130px;
+    background:radial-gradient(65% 100% at 50% 0%, var(--accent-soft), transparent 75%);
+    pointer-events:none;
+  }
+  .win-sheet > *{position:relative}
+  .win-badge{
+    width:74px; height:74px; border-radius:23px; margin:2px auto 12px;
+    display:grid; place-items:center; color:#fff;
+    background:linear-gradient(135deg, var(--grad-a), var(--grad-b));
+    box-shadow:0 20px 36px -16px var(--accent), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .win-badge svg{width:34px; height:34px}
+  .win-sheet h2{margin:0 0 4px; font-size:22px; font-weight:800}
+  .win-sheet .win-sub{margin:0; color:var(--muted); font-size:12.5px; line-height:1.8}
+  .win-stats{display:grid; grid-template-columns:1fr 1fr; gap:9px; margin:17px 0 13px}
+  .win-stats > div{
+    background:var(--surface-2); border:1px solid var(--border); border-radius:14px;
+    padding:10px 12px; display:flex; flex-direction:column; gap:3px; text-align:right;
+  }
+  .win-stats span{font-size:11px; color:var(--muted); font-weight:600}
+  .win-stats strong{font-size:17px; font-weight:800; font-variant-numeric:tabular-nums}
+  .record{min-height:24px; font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:14px}
+  .record.record-new{color:var(--accent)}
+  .record .star{font-size:14px}
+  .win-actions{display:flex; gap:9px}
+  .win-actions .btn{flex:1; height:47px}
+
+  /* Toast */
+  .toast{
+    position:fixed; left:50%; bottom:calc(22px + env(safe-area-inset-bottom, 0px)); z-index:90; transform:translate(-50%, 12px);
+    background:var(--text); color:var(--surface); font-size:12.5px; font-weight:700;
+    padding:10px 16px; border-radius:12px; opacity:0; pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease; box-shadow:0 16px 30px -12px rgba(0,0,0,.4);
+    max-width:calc(100vw - 32px); text-align:center;
+  }
+  .toast.show{opacity:1; transform:translate(-50%, 0)}
+
+  /* Confetti canvas */
+  #fx{position:fixed; inset:0; z-index:70; pointer-events:none; width:100%; height:100%}
+
+  /* Responsive */
+  @media (max-width:880px){
+    .play{grid-template-columns:1fr}
+    .panel{width:100%; max-width:620px; margin:0 auto}
+    .brand p{display:none}
+  }
+  @media (min-width:641px) and (max-width:880px){
+    .numpad{grid-template-columns:repeat(9,1fr); gap:7px}
+    .num{height:54px; font-size:22px; border-radius:12px}
+    .num .num-count{top:4px; left:6px; font-size:9.5px}
+    .actions{grid-template-columns:repeat(4,1fr)}
+    .action{height:62px}
+  }
+  @media (max-width:640px){
+    .hud{gap:6px}
+    .chip{padding:6px 9px; gap:7px; flex:1; justify-content:center}
+    .chip-ic{width:26px; height:26px; border-radius:9px}
+    .chip strong{font-size:13px}
+    .chip span.lb{font-size:10px}
+    .hud .pause{flex:none; width:46px}
+    .numpad{grid-template-columns:repeat(9,1fr); gap:5px}
+    .num{height:48px; font-size:20px; border-radius:11px}
+    .num .num-count{display:none}
+    .action{height:60px; font-size:11.5px; gap:4px}
+    .action svg{width:18px; height:18px}
+    .panel{padding:13px; gap:10px}
+    .board-card{padding:7px; border-radius:18px}
+    .board{border-radius:11px}
+    .board-overlay{border-radius:18px}
+  }
+  @media (max-width:420px){
+    .chip-ic{display:none}
+    .chip{padding:7px 8px}
+    .num{height:42px; font-size:18px}
+    .seg button{padding:8px 12px; font-size:12.5px}
+    .brand h1{font-size:19px}
+    .logo{width:42px; height:42px; border-radius:13px; font-size:21px}
+  }
+  @media (max-width:380px){
+    .cell{font-size:16px}
+    .num{height:38px; font-size:16px}
+    .action{height:56px}
+    .brand h1{font-size:18px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{animation-duration:.001s !important; transition-duration:.001s !important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">۹</div>
+      <div>
+        <h1>سودوکو</h1>
+        <p>چالش منطق و تمرکز</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="soundBtn" type="button" aria-label="روشن یا خاموش کردن صدا" title="صدا">
+        <svg class="i-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        <svg class="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6"/><path d="m21 9-5 6"/></svg>
+      </button>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="تغییر حالت شب و روز" title="حالت شب">
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.6 6.6 0 0 0 10.7 10.7Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <button class="icon-btn" id="settingsBtn" type="button" aria-label="تنظیمات" title="تنظیمات">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2"/><circle cx="16" cy="6" r="2"/><path d="M4 12h2M10 12h10"/><circle cx="8" cy="12" r="2"/><path d="M4 18h8M16 18h4"/><circle cx="14" cy="18" r="2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="diff-bar">
+    <div class="seg" id="diffBar" role="group" aria-label="سطح دشواری">
+      <button type="button" data-diff="easy">آسان</button>
+      <button type="button" data-diff="medium" class="active">متوسط</button>
+      <button type="button" data-diff="hard">سخت</button>
+      <button type="button" data-diff="expert">استادانه</button>
+    </div>
+  </div>
+
+  <main class="play">
+    <section class="board-col">
+      <div class="hud">
+        <div class="chip">
+          <span class="chip-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+          <div><span class="lb">زمان</span><strong id="timeVal">۰۰:۰۰</strong></div>
+        </div>
+        <div class="chip" id="mistakeChip">
+          <span class="chip-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg></span>
+          <div><span class="lb">خطا</span><strong id="mistakeVal">۰ / ۵</strong></div>
+        </div>
+        <div class="chip">
+          <span class="dot" id="diffDot" data-diff="medium"></span>
+          <div><span class="lb">سطح</span><strong id="diffLabel">متوسط</strong></div>
+        </div>
+        <button class="icon-btn pause" id="pauseBtn" type="button" aria-label="توقف بازی" title="توقف (Space)">
+          <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="3.6" height="14" rx="1.3"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.3"/></svg>
+          <svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.3 18.8 12 8 18.7Z"/></svg>
+        </button>
+      </div>
+
+      <div class="board-card">
+        <div class="board" id="board" role="grid" aria-label="جدول سودوکو"></div>
+        <div class="board-overlay" id="boardOverlay" hidden></div>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="کنترل بازی">
+      <div class="numpad" id="numpad">
+        <button class="num" data-d="1" type="button" aria-label="عدد ۱"><span class="num-count">۹</span><span class="num-digit">۱</span></button>
+        <button class="num" data-d="2" type="button" aria-label="عدد ۲"><span class="num-count">۹</span><span class="num-digit">۲</span></button>
+        <button class="num" data-d="3" type="button" aria-label="عدد ۳"><span class="num-count">۹</span><span class="num-digit">۳</span></button>
+        <button class="num" data-d="4" type="button" aria-label="عدد ۴"><span class="num-count">۹</span><span class="num-digit">۴</span></button>
+        <button class="num" data-d="5" type="button" aria-label="عدد ۵"><span class="num-count">۹</span><span class="num-digit">۵</span></button>
+        <button class="num" data-d="6" type="button" aria-label="عدد ۶"><span class="num-count">۹</span><span class="num-digit">۶</span></button>
+        <button class="num" data-d="7" type="button" aria-label="عدد ۷"><span class="num-count">۹</span><span class="num-digit">۷</span></button>
+        <button class="num" data-d="8" type="button" aria-label="عدد ۸"><span class="num-count">۹</span><span class="num-digit">۸</span></button>
+        <button class="num" data-d="9" type="button" aria-label="عدد ۹"><span class="num-count">۹</span><span class="num-digit">۹</span></button>
+      </div>
+
+      <div class="actions">
+        <button class="action" id="notesBtn" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L20 8l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>
+          <span>یادداشت</span>
+        </button>
+        <button class="action" id="undoBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h9a6 6 0 0 1 0 12H8"/><path d="m8 5-4 4 4 4"/></svg>
+          <span>واگرد</span>
+        </button>
+        <button class="action" id="eraseBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 21H8"/><path d="M4.5 16.5 14 7l5 5-9.5 9.5H6l-1.5-1.5Z"/><path d="m9 12.5 5 5"/></svg>
+          <span>پاک‌کردن</span>
+        </button>
+        <button class="action" id="hintBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 2Z"/></svg>
+          <span>راهنما</span>
+        </button>
+      </div>
+
+      <div class="progress" aria-hidden="true">
+        <div class="progress-head"><span>پیشرفت جدول</span><strong id="progressVal">۰٪</strong></div>
+        <div class="bar"><i id="progressBar"></i></div>
+      </div>
+
+      <button class="new-game" id="newGameBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        بازی جدید
+      </button>
+
+      <p class="tip">با <kbd>۱ تا ۹</kbd> عدد بگذار، <kbd>N</kbd> یادداشت، <kbd>H</kbd> راهنما و <kbd>Space</kbd> توقف.</p>
+    </aside>
+  </main>
+</div>
+
+<!-- Settings modal -->
+<div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-label="تنظیمات">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>تنظیمات</h2>
+      <button class="icon-btn" id="settingsClose" type="button" aria-label="بستن تنظیمات">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="setting-row">
+      <div><h4>حالت شب</h4><p>پس‌زمینهٔ تیره با نورهای ملایم</p></div>
+      <button class="switch" role="switch" data-key="dark" aria-checked="false" aria-label="حالت شب" type="button"></button>
+    </div>
+    <div class="setting-row">
+      <div><h4>اعداد فارسی</h4><p>نمایش ۱۲۳ به‌جای 123</p></div>
+      <button class="switch" role="switch" data-key="digits" aria-checked="true" aria-label="اعداد فارسی" type="button"></button>
+    </div>
+    <div class="setting-row">
+      <div><h4>بررسی خطا</h4><p>عدد اشتباه فوراً مشخص می‌شود؛ ۵ خطا پایان بازی است</p></div>
+      <button class="switch" role="switch" data-key="check" aria-checked="true" aria-label="بررسی خطا" type="button"></button>
+    </div>
+    <div class="setting-row">
+      <div><h4>جلوه‌های صوتی</h4><p>صدای ملایم هنگام بازی و برد</p></div>
+      <button class="switch" role="switch" data-key="sound" aria-checked="true" aria-label="جلوه‌های صوتی" type="button"></button>
+    </div>
+
+    <p class="sheet-note">پیشرفت بازی به‌صورت خودکار ذخیره می‌شود.</p>
+  </div>
+</div>
+
+<!-- Win modal -->
+<div class="modal" id="winModal" role="dialog" aria-modal="true" aria-label="تبریک">
+  <div class="sheet win-sheet">
+    <div class="win-badge">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/></svg>
+    </div>
+    <h2>تبریک! جدول کامل شد</h2>
+    <p class="win-sub">منطقَت عالی کار می‌کند</p>
+    <div class="win-stats">
+      <div><span>زمان</span><strong id="winTime">۰۰:۰۰</strong></div>
+      <div><span>خطا</span><strong id="winMistakes">۰</strong></div>
+      <div><span>راهنما</span><strong id="winHints">۰</strong></div>
+      <div><span>سطح</span><strong id="winDiff">متوسط</strong></div>
+    </div>
+    <div class="record" id="winRecord"></div>
+    <div class="win-actions">
+      <button class="btn primary" id="winNewBtn" type="button">بازی جدید</button>
+      <button class="btn ghost" id="winCloseBtn" type="button">بستن</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ========== Constants & helpers ========== */
+  const FA = "۰۱۲۳۴۵۶۷۸۹";
+  const MISTAKE_LIMIT = 5;
+  const DIFFS = {
+    easy:   { label: "آسان",     clues: 40 },
+    medium: { label: "متوسط",    clues: 33 },
+    hard:   { label: "سخت",      clues: 28 },
+    expert: { label: "استادانه", clues: 24 }
+  };
+  const NOTE_DIGITS = [1,2,3,4,5,6,7,8,9];
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  const safeStore = {
+    get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} },
+    del(k){ try { localStorage.removeItem(k); } catch (e) {} }
+  };
+
+  const fa = n => {
+    const s = String(n);
+    return state.settings.digits ? s.replace(/\d/g, d => FA[+d]) : s;
+  };
+  const pad2 = n => String(n).padStart(2, "0");
+  const fmtTime = sec => fa(pad2(Math.floor(sec / 60)) + ":" + pad2(sec % 60));
+  const rnd = n => Math.floor(Math.random() * n);
+
+  function shuffle(arr){
+    for (let i = arr.length - 1; i > 0; i--){
+      const j = rnd(i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  /* ========== State ========== */
+  const state = {
+    difficulty: "medium",
+    puzzle: new Array(81).fill(0),
+    solution: new Array(81).fill(0),
+    grid: new Array(81).fill(0),
+    notes: Array.from({ length: 81 }, () => new Set()),
+    selected: null,
+    notesMode: false,
+    mistakes: 0,
+    hints: 0,
+    time: 0,
+    running: false,
+    paused: false,
+    finished: false,
+    past: [],
+    reveal: null,
+    settings: { dark: false, digits: true, check: true, sound: true },
+    best: { easy: null, medium: null, hard: null, expert: null }
+  };
+
+  let generating = false;
+  let overlayMode = null;
+  let audioCtx = null;
+  let toastTimer = null;
+  let pendingDiff = null;
+  let confirmWasPaused = false;
+  let pausedByMenu = false;
+
+  /* ========== DOM refs ========== */
+  const boardEl = $("#board");
+  const overlayEl = $("#boardOverlay");
+  const cellEls = [];
+  const valEls = [];
+  const noteEls = [];
+
+  const timeVal = $("#timeVal");
+  const mistakeVal = $("#mistakeVal");
+  const mistakeChip = $("#mistakeChip");
+  const diffLabel = $("#diffLabel");
+  const diffDot = $("#diffDot");
+  const pauseBtn = $("#pauseBtn");
+  const notesBtn = $("#notesBtn");
+  const undoBtn = $("#undoBtn");
+  const eraseBtn = $("#eraseBtn");
+  const hintBtn = $("#hintBtn");
+  const newGameBtn = $("#newGameBtn");
+  const numBtns = $$(".num");
+  const diffButtons = $$("#diffBar button");
+  const settingsModal = $("#settingsModal");
+  const winModal = $("#winModal");
+  const toastEl = $("#toast");
+  const panelEl = $(".panel");
+  const progressVal = $("#progressVal");
+  const progressBar = $("#progressBar");
+
+  /* ========== Sudoku generation ========== */
+  function generateSolved(){
+    const digits = shuffle([1,2,3,4,5,6,7,8,9]);
+    const rowOrder = [];
+    shuffle([0,1,2]).forEach(b => shuffle([0,1,2]).forEach(k => rowOrder.push(b * 3 + k)));
+    const colOrder = [];
+    shuffle([0,1,2]).forEach(s => shuffle([0,1,2]).forEach(k => colOrder.push(s * 3 + k)));
+    const g = new Array(81);
+    for (let r = 0; r < 9; r++){
+      for (let c = 0; c < 9; c++){
+        const base = (rowOrder[r] * 3 + Math.floor(rowOrder[r] / 3) + colOrder[c]) % 9;
+        g[r * 9 + c] = digits[base];
+      }
+    }
+    return g;
+  }
+
+  function countSolutions(grid, limit){
+    const rows = new Int32Array(9);
+    const cols = new Int32Array(9);
+    const boxes = new Int32Array(9);
+    const g = grid.slice();
+    const boxOf = i => Math.floor(i / 27) * 3 + Math.floor((i % 9) / 3);
+    for (let i = 0; i < 81; i++){
+      const v = g[i];
+      if (v){
+        const bit = 1 << v, r = (i / 9) | 0, c = i % 9;
+        rows[r] |= bit; cols[c] |= bit; boxes[boxOf(i)] |= bit;
+      }
+    }
+    let count = 0;
+    function rec(){
+      let best = -1, bestMask = 0, bestCount = 10;
+      for (let i = 0; i < 81; i++){
+        if (g[i]) continue;
+        const r = (i / 9) | 0, c = i % 9, b = boxOf(i);
+        const used = rows[r] | cols[c] | boxes[b];
+        let cnt = 0;
+        for (let d = 1; d <= 9; d++) if (!(used & (1 << d))) cnt++;
+        if (cnt === 0) return;
+        if (cnt < bestCount){
+          bestCount = cnt; best = i; bestMask = used;
+          if (cnt === 1) break;
+        }
+      }
+      if (best < 0){ count++; return; }
+      const r = (best / 9) | 0, c = best % 9, b = boxOf(best);
+      for (let d = 1; d <= 9; d++){
+        const bit = 1 << d;
+        if (bestMask & bit) continue;
+        g[best] = d; rows[r] |= bit; cols[c] |= bit; boxes[b] |= bit;
+        rec();
+        g[best] = 0; rows[r] &= ~bit; cols[c] &= ~bit; boxes[b] &= ~bit;
+        if (count >= limit) return;
+      }
+    }
+    rec();
+    return count;
+  }
+
+  function generatePuzzle(targetClues){
+    const solution = generateSolved();
+    const puzzle = solution.slice();
+    const deadline = performance.now() + 900;
+    let clues = 81;
+    const order = shuffle(Array.from({ length: 81 }, (_, i) => i));
+
+    for (let pass = 0; pass < 4 && clues > targetClues; pass++){
+      let changed = false;
+      for (const i of order){
+        if (clues <= targetClues || performance.now() > deadline) break;
+        if (puzzle[i] === 0) continue;
+        const v = puzzle[i];
+        puzzle[i] = 0;
+        if (countSolutions(puzzle, 2) === 1){ clues--; changed = true; }
+        else puzzle[i] = v;
+      }
+      if (!changed) break;
+    }
+    return { puzzle, solution };
+  }
+
+  /* ========== Peers ========== */
+  const PEERS = Array.from({ length: 81 }, (_, i) => {
+    const set = new Set();
+    const r = (i / 9) | 0, c = i % 9;
+    for (let k = 0; k < 9; k++){ set.add(r * 9 + k); set.add(k * 9 + c); }
+    const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+    for (let dr = 0; dr < 3; dr++) for (let dc = 0; dc < 3; dc++) set.add((br + dr) * 9 + bc + dc);
+    set.delete(i);
+    return Array.from(set);
+  });
+
+  /* ========== Build board ========== */
+  function buildBoard(){
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 81; i++){
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.dataset.i = i;
+      cell.dataset.r = (i / 9) | 0;
+      cell.dataset.c = i % 9;
+      cell.setAttribute("role", "gridcell");
+      cell.tabIndex = -1;
+
+      const val = document.createElement("span");
+      val.className = "val";
+      const notes = document.createElement("div");
+      notes.className = "notes";
+
+      cell.append(val, notes);
+      frag.append(cell);
+      cellEls.push(cell);
+      valEls.push(val);
+      noteEls.push(notes);
+    }
+    boardEl.append(frag);
+  }
+
+  /* ========== Render ========== */
+  function markPop(i){
+    const el = valEls[i];
+    el.style.animation = "none";
+    void el.offsetWidth;
+    el.style.animation = "pop .22s ease";
+  }
+  function markShake(i){
+    const el = valEls[i];
+    el.style.animation = "none";
+    void el.offsetWidth;
+    el.style.animation = "shake .3s ease";
+  }
+
+  function paintBoard(){
+    const sel = state.selected;
+    const selVal = sel != null ? state.grid[sel] : 0;
+    const checking = state.settings.check;
+
+    for (let i = 0; i < 81; i++){
+      const v = state.grid[i];
+      const given = state.puzzle[i] !== 0;
+      const isError = checking && v !== 0 && !given && v !== state.solution[i];
+      const isPeer = sel != null && i !== sel && PEERS[sel].includes(i);
+      const isSame = v !== 0 && selVal === v && i !== sel;
+
+      let cls = "cell";
+      if (given) cls += " given";
+      if (v && !given) cls += " user";
+      if (isPeer) cls += " peer";
+      if (isSame) cls += " same";
+      if (i === sel) cls += " selected";
+      if (isError) cls += " error";
+      if (state.reveal === i) cls += " reveal";
+      if (cellEls[i].className !== cls) cellEls[i].className = cls;
+
+      const valEl = valEls[i];
+      const noteEl = noteEls[i];
+      if (v){
+        const txt = fa(v);
+        if (valEl.textContent !== txt) valEl.textContent = txt;
+        if (noteEl.innerHTML !== "") noteEl.innerHTML = "";
+      } else {
+        if (valEl.textContent !== "") valEl.textContent = "";
+        const n = state.notes[i];
+        let html = "";
+        if (n.size){
+          for (const d of NOTE_DIGITS) html += "<span>" + (n.has(d) ? fa(d) : "") + "</span>";
+        }
+        if (noteEl.innerHTML !== html) noteEl.innerHTML = html;
+      }
+      cellEls[i].setAttribute("aria-selected", i === sel ? "true" : "false");
+    }
+  }
+
+  function updateHUD(){
+    timeVal.textContent = fmtTime(state.time);
+    mistakeVal.textContent = state.settings.check ? fa(state.mistakes) + " / " + fa(MISTAKE_LIMIT) : "—";
+    diffLabel.textContent = DIFFS[state.difficulty].label;
+    diffDot.dataset.diff = state.difficulty;
+    mistakeChip.classList.toggle("warn", state.settings.check && state.mistakes >= MISTAKE_LIMIT - 2);
+    pauseBtn.classList.toggle("paused", state.paused);
+    pauseBtn.disabled = state.finished || generating || overlayMode === "confirm" || (!state.running && !state.paused);
+    pauseBtn.setAttribute("aria-label", state.paused ? "ادامه بازی" : "توقف بازی");
+  }
+
+  function updateProgress(){
+    const total = state.puzzle.reduce((n, v) => n + (v === 0 ? 1 : 0), 0);
+    if (!total){
+      progressVal.textContent = fa(0) + "٪";
+      progressBar.style.width = "0%";
+      return;
+    }
+    let filled = 0;
+    for (let i = 0; i < 81; i++){
+      if (state.puzzle[i] === 0 && state.grid[i] !== 0 && state.grid[i] === state.solution[i]) filled++;
+    }
+    const pct = Math.max(0, Math.min(100, Math.round((filled / total) * 100)));
+    progressVal.textContent = fa(pct) + "٪";
+    progressBar.style.width = pct + "%";
+  }
+
+  function updateNumpad(){
+    const counts = new Array(10).fill(0);
+    for (let i = 0; i < 81; i++){
+      const v = state.grid[i];
+      if (v && v === state.solution[i]) counts[v]++;
+    }
+    for (const btn of numBtns){
+      const d = +btn.dataset.d;
+      const left = 9 - counts[d];
+      const countEl = btn.querySelector(".num-count");
+      const digitEl = btn.querySelector(".num-digit");
+      const countTxt = fa(left);
+      if (countEl.textContent !== countTxt) countEl.textContent = countTxt;
+      const digitTxt = fa(d);
+      if (digitEl.textContent !== digitTxt) digitEl.textContent = digitTxt;
+      btn.classList.toggle("done", left <= 0);
+    }
+  }
+
+  function updateActions(){
+    const locked = state.finished || generating || !state.running;
+    notesBtn.classList.toggle("active", state.notesMode);
+    notesBtn.setAttribute("aria-pressed", state.notesMode ? "true" : "false");
+    undoBtn.disabled = locked || state.paused || state.past.length === 0;
+    eraseBtn.disabled = locked || state.paused || state.selected == null;
+    hintBtn.disabled = locked || state.paused;
+    newGameBtn.disabled = generating || overlayMode === "confirm";
+    panelEl.classList.toggle("locked", state.paused || state.finished || !state.running || generating);
+    diffButtons.forEach(b => {
+      const active = b.dataset.diff === state.difficulty;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  }
+
+  function render(){
+    paintBoard();
+    updateHUD();
+    updateNumpad();
+    updateProgress();
+    updateActions();
+  }
+
+  /* ========== Persistence ========== */
+  function saveGame(){
+    if (state.finished || !state.puzzle.some(v => v !== 0)) return;
+    const data = {
+      difficulty: state.difficulty,
+      puzzle: state.puzzle,
+      solution: state.solution,
+      grid: state.grid,
+      notes: state.notes.map(s => Array.from(s)),
+      time: state.time,
+      mistakes: state.mistakes,
+      hints: state.hints,
+      selected: state.selected
+    };
+    safeStore.set("sudoku.save.v1", JSON.stringify(data));
+  }
+
+  function savePrefs(){
+    safeStore.set("sudoku.prefs.v1", JSON.stringify({ settings: state.settings, best: state.best }));
+  }
+
+  function loadPrefs(){
+    try {
+      const raw = safeStore.get("sudoku.prefs.v1");
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      if (p && typeof p === "object"){
+        Object.assign(state.settings, p.settings || {});
+        Object.assign(state.best, p.best || {});
+      }
+    } catch (e) {}
+  }
+
+  function restoreGame(){
+    try {
+      const raw = safeStore.get("sudoku.save.v1");
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (!d || !DIFFS[d.difficulty]) return false;
+      if (!Array.isArray(d.puzzle) || d.puzzle.length !== 81) return false;
+      if (!Array.isArray(d.solution) || d.solution.length !== 81) return false;
+      if (!Array.isArray(d.grid) || d.grid.length !== 81) return false;
+
+      state.difficulty = d.difficulty;
+      state.puzzle = d.puzzle.map(v => Number.isInteger(v) ? v : 0);
+      state.solution = d.solution.map(v => Number.isInteger(v) ? v : 0);
+      state.grid = d.grid.map((v, i) => Number.isInteger(v) && v >= 0 && v <= 9 ? v : state.puzzle[i]);
+      state.notes = Array.from({ length: 81 }, (_, i) => new Set(
+        Array.isArray(d.notes) && Array.isArray(d.notes[i]) ? d.notes[i].filter(x => x >= 1 && x <= 9) : []
+      ));
+      state.time = Number.isInteger(d.time) ? d.time : 0;
+      state.mistakes = Number.isInteger(d.mistakes) ? d.mistakes : 0;
+      state.hints = Number.isInteger(d.hints) ? d.hints : 0;
+      state.selected = Number.isInteger(d.selected) && d.selected >= 0 && d.selected < 81 ? d.selected : null;
+      state.running = true;
+      state.paused = false;
+      state.finished = false;
+      state.past = [];
+      state.reveal = null;
+      overlayMode = null;
+      overlayEl.hidden = true;
+      render();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /* ========== Game flow ========== */
+  function resetRound(){
+    state.grid = state.puzzle.slice();
+    state.notes = Array.from({ length: 81 }, () => new Set());
+    state.past = [];
+    state.mistakes = 0;
+    state.hints = 0;
+    state.time = 0;
+    state.running = true;
+    state.paused = false;
+    state.finished = false;
+    state.reveal = null;
+    state.notesMode = false;
+
+    const empties = [];
+    for (let i = 0; i < 81; i++) if (!state.grid[i]) empties.push(i);
+    state.selected = empties.length ? empties[rnd(empties.length)] : null;
+
+    overlayMode = null;
+    overlayEl.hidden = true;
+    winModal.classList.remove("open");
+    render();
+    saveGame();
+  }
+
+  function newGame(diff){
+    if (generating) return;
+    if (diff && DIFFS[diff]) state.difficulty = diff;
+    generating = true;
+    updateActions();
+    showOverlay("loading");
+    setTimeout(() => {
+      try {
+        const { puzzle, solution } = generatePuzzle(DIFFS[state.difficulty].clues);
+        state.puzzle = puzzle;
+        state.solution = solution;
+        resetRound();
+      } finally {
+        generating = false;
+        overlayMode = null;
+        overlayEl.hidden = true;
+        render();
+      }
+    }, 40);
+  }
+
+  function win(){
+    state.finished = true;
+    state.running = false;
+    state.paused = false;
+    safeStore.del("sudoku.save.v1");
+
+    const diff = state.difficulty;
+    const prevBest = state.best[diff];
+    let isRecord = false;
+    if (!prevBest || state.time < prevBest){
+      state.best[diff] = state.time;
+      isRecord = true;
+      savePrefs();
+    }
+
+    $("#winTime").textContent = fmtTime(state.time);
+    $("#winMistakes").textContent = state.settings.check ? fa(state.mistakes) : "—";
+    $("#winHints").textContent = fa(state.hints);
+    $("#winDiff").textContent = DIFFS[diff].label;
+
+    const recEl = $("#winRecord");
+    if (isRecord){
+      recEl.textContent = "★ رکورد جدید برای سطح " + DIFFS[diff].label + "!";
+      recEl.classList.add("record-new");
+    } else {
+      recEl.textContent = "بهترین زمان این سطح: " + fmtTime(state.best[diff]);
+      recEl.classList.remove("record-new");
+    }
+
+    render();
+    setTimeout(() => { winModal.classList.add("open"); confetti(); sound("win"); }, 120);
+  }
+
+  function gameOver(){
+    state.running = false;
+    state.paused = false;
+    sound("error");
+    showOverlay("over");
+    render();
+    safeStore.del("sudoku.save.v1");
+  }
+
+  function checkWin(){
+    for (let i = 0; i < 81; i++) if (state.grid[i] !== state.solution[i]) return;
+    win();
+  }
+
+  function canInteract(){
+    return state.running && !state.paused && !state.finished && !generating;
+  }
+
+  /* ========== Actions ========== */
+  function selectCell(i){
+    if (state.finished || state.paused) return;
+    state.selected = i;
+    render();
+  }
+
+  function snapshot(idxs){
+    return idxs.map(i => ({ i, v: state.grid[i], n: Array.from(state.notes[i]) }));
+  }
+
+  function pushHistory(idxs, mistakeDelta){
+    state.past.push({ cells: snapshot(idxs), mistakes: mistakeDelta });
+    if (state.past.length > 250) state.past.shift();
+  }
+
+  function inputDigit(d){
+    if (!canInteract()) return;
+    const i = state.selected;
+    if (i == null) return;
+    if (state.puzzle[i] !== 0) return;
+
+    if (state.notesMode){
+      if (state.grid[i] !== 0) return;
+      pushHistory([i], 0);
+      const n = state.notes[i];
+      if (n.has(d)) n.delete(d); else n.add(d);
+      sound("note");
+      render();
+      saveGame();
+      return;
+    }
+
+    if (state.grid[i] === d) return;
+
+    const correct = state.solution[i] === d;
+    const affected = [i];
+    if (correct) for (const j of PEERS[i]) if (state.notes[j].has(d)) affected.push(j);
+
+    pushHistory(affected, correct ? 0 : 1);
+
+    state.grid[i] = d;
+    state.notes[i].clear();
+    if (correct){
+      for (const j of PEERS[i]) state.notes[j].delete(d);
+      sound("place");
+    } else if (state.settings.check){
+      state.mistakes++;
+      markShake(i);
+    }
+    markPop(i);
+    render();
+    saveGame();
+
+    checkWin();
+    if (!state.finished && !correct && state.settings.check && state.mistakes >= MISTAKE_LIMIT){
+      gameOver();
+    }
+  }
+
+  function toggleNote(i, d){
+    if (!canInteract()) return;
+    if (state.grid[i] !== 0 || state.puzzle[i] !== 0) return;
+    pushHistory([i], 0);
+    const n = state.notes[i];
+    if (n.has(d)) n.delete(d); else n.add(d);
+    sound("note");
+    render();
+    saveGame();
+  }
+
+  function eraseCell(){
+    if (!canInteract()) return;
+    const i = state.selected;
+    if (i == null || state.puzzle[i] !== 0) return;
+    if (state.grid[i] === 0 && state.notes[i].size === 0) return;
+    pushHistory([i], 0);
+    if (state.grid[i] !== 0) state.grid[i] = 0;
+    else state.notes[i].clear();
+    sound("soft");
+    render();
+    saveGame();
+  }
+
+  function undo(){
+    if (!canInteract()) return;
+    const m = state.past.pop();
+    if (!m) return;
+    for (const c of m.cells){
+      state.grid[c.i] = c.v;
+      state.notes[c.i] = new Set(c.n);
+    }
+    state.mistakes = Math.max(0, state.mistakes - m.mistakes);
+    sound("soft");
+    render();
+    saveGame();
+  }
+
+  function hint(){
+    if (!canInteract()) return;
+    let i = state.selected;
+    if (i == null || state.grid[i] === state.solution[i]) {
+      const empties = [];
+      for (let k = 0; k < 81; k++) if (state.grid[k] !== state.solution[k]) empties.push(k);
+      if (!empties.length) return;
+      i = empties[rnd(empties.length)];
+    }
+    const d = state.solution[i];
+    const affected = [i];
+    for (const j of PEERS[i]) if (state.notes[j].has(d)) affected.push(j);
+
+    pushHistory(affected, 0);
+    state.grid[i] = d;
+    state.notes[i].clear();
+    for (const j of PEERS[i]) state.notes[j].delete(d);
+    state.hints++;
+    state.selected = i;
+    state.reveal = i;
+    sound("hint");
+    render();
+    saveGame();
+    checkWin();
+
+    setTimeout(() => {
+      if (state.reveal === i){
+        state.reveal = null;
+        if (!state.finished) paintBoard();
+      }
+    }, 950);
+  }
+
+  function restartGame(){
+    resetRound();
+    toast("بازی از نو شروع شد");
+  }
+
+  function hasMeaningfulProgress(){
+    if (!state.running || state.finished) return false;
+    if (state.time > 10) return true;
+    for (let i = 0; i < 81; i++){
+      if (state.puzzle[i] === 0 && state.grid[i] !== 0) return true;
+    }
+    return false;
+  }
+
+  function requestNewGame(diff){
+    if (generating) return;
+    if (overlayMode === "confirm"){
+      if (diff) pendingDiff = diff;
+      return;
+    }
+    if (!hasMeaningfulProgress()){
+      pendingDiff = null;
+      closeWin();
+      newGame(diff);
+      return;
+    }
+    pendingDiff = diff || null;
+    confirmWasPaused = state.paused;
+    state.paused = true;
+    showOverlay("confirm");
+    render();
+  }
+
+  function cancelNewGame(){
+    pendingDiff = null;
+    if (confirmWasPaused){
+      showOverlay("pause");
+    } else {
+      state.paused = false;
+      overlayMode = null;
+      overlayEl.hidden = true;
+    }
+    render();
+  }
+
+  function toggleNotesMode(){
+    state.notesMode = !state.notesMode;
+    updateActions();
+    if (!state.settings.sound) return;
+    sound("soft");
+  }
+
+  function togglePause(force){
+    if (state.finished || generating || overlayMode === "confirm") return;
+    if (!state.running && !state.paused) return;
+    const next = force === undefined ? !state.paused : !!force;
+    if (next === state.paused) return;
+    state.paused = next;
+    if (next){
+      showOverlay("pause");
+      saveGame();
+    } else {
+      overlayMode = null;
+      overlayEl.hidden = true;
+    }
+    render();
+  }
+
+  /* ========== Overlays & modals ========== */
+  function showOverlay(mode){
+    overlayMode = mode;
+    overlayEl.hidden = false;
+    if (mode === "loading"){
+      overlayEl.innerHTML = `
+        <div class="ov-card">
+          <div class="spinner"></div>
+          <h3>در حال چیدن جدول…</h3>
+          <p>یک لحظه صبر کن</p>
+        </div>`;
+    } else if (mode === "pause"){
+      overlayEl.innerHTML = `
+        <div class="ov-card">
+          <div class="ov-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="3.6" height="14" rx="1.3"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.3"/></svg>
+          </div>
+          <h3>بازی متوقف شد</h3>
+          <p>زمان هم متوقف شده است؛ هر وقت آماده بودی ادامه بده.</p>
+          <div class="ov-actions">
+            <button class="btn primary" type="button" data-act="resume">ادامه بازی</button>
+            <button class="btn ghost" type="button" data-act="restart">شروع دوباره</button>
+          </div>
+        </div>`;
+    } else if (mode === "over"){
+      overlayEl.innerHTML = `
+        <div class="ov-card">
+          <div class="ov-icon danger">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>
+          </div>
+          <h3>بازی تمام شد</h3>
+          <p>تعداد اشتباه‌ها به ۵ رسید. یک شروع تازه، یک فرصت تازه!</p>
+          <div class="ov-actions">
+            <button class="btn primary" type="button" data-act="restart">تلاش دوباره</button>
+            <button class="btn ghost" type="button" data-act="new">بازی جدید</button>
+          </div>
+        </div>`;
+    } else if (mode === "confirm"){
+      overlayEl.innerHTML = `
+        <div class="ov-card">
+          <div class="ov-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.2 6.6"/><path d="M20 4v7h-7"/></svg>
+          </div>
+          <h3>بازی جدید شروع شود؟</h3>
+          <p>پیشرفت این جدول از بین می‌رود.</p>
+          <div class="ov-actions">
+            <button class="btn primary" type="button" data-act="confirm-new">بله، بازی جدید</button>
+            <button class="btn ghost" type="button" data-act="cancel-new">ادامه بازی</button>
+          </div>
+        </div>`;
+    }
+  }
+
+  overlayEl.addEventListener("click", e => {
+    const btn = e.target.closest("[data-act]");
+    if (!btn) return;
+    const act = btn.dataset.act;
+    if (act === "resume") togglePause(false);
+    else if (act === "restart") restartGame();
+    else if (act === "new"){ closeWin(); newGame(); }
+    else if (act === "confirm-new"){
+      const d = pendingDiff;
+      pendingDiff = null;
+      newGame(d || undefined);
+    }
+    else if (act === "cancel-new") cancelNewGame();
+  });
+
+  function openSettings(){
+    if (state.running && !state.paused && !state.finished) pausedByMenu = true;
+    settingsModal.classList.add("open");
+  }
+  function closeSettings(){
+    settingsModal.classList.remove("open");
+    pausedByMenu = false;
+  }
+  function closeWin(){
+    winModal.classList.remove("open");
+  }
+
+  settingsModal.addEventListener("click", e => {
+    if (e.target === settingsModal) closeSettings();
+  });
+  winModal.addEventListener("click", e => {
+    if (e.target === winModal) closeWin();
+  });
+  $("#settingsClose").addEventListener("click", closeSettings);
+  $("#settingsBtn").addEventListener("click", openSettings);
+  $("#winCloseBtn").addEventListener("click", closeWin);
+  $("#winNewBtn").addEventListener("click", () => { closeWin(); requestNewGame(); });
+
+  function toggleSetting(key){
+    if (!(key in state.settings)) return;
+    state.settings[key] = !state.settings[key];
+    applySettings();
+    savePrefs();
+  }
+
+  $$(".switch").forEach(sw => {
+    sw.addEventListener("click", () => toggleSetting(sw.dataset.key));
+  });
+
+  $$(".setting-row").forEach(row => {
+    row.addEventListener("click", e => {
+      if (e.target.closest(".switch")) return;
+      const sw = row.querySelector(".switch");
+      if (sw) toggleSetting(sw.dataset.key);
+    });
+  });
+
+  function applySettings(){
+    document.documentElement.dataset.theme = state.settings.dark ? "dark" : "light";
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", state.settings.dark ? "#0a0c1b" : "#f5f4fc");
+    $("#soundBtn").classList.toggle("muted", !state.settings.sound);
+    $("#soundBtn").title = state.settings.sound ? "قطع صدا" : "روشن کردن صدا";
+    $("#soundBtn").setAttribute("aria-label", state.settings.sound ? "قطع صدا" : "روشن کردن صدا");
+    $("#themeBtn").title = state.settings.dark ? "حالت روز" : "حالت شب";
+    $("#themeBtn").setAttribute("aria-label", state.settings.dark ? "حالت روز" : "حالت شب");
+    $$(".switch").forEach(sw => {
+      sw.setAttribute("aria-checked", state.settings[sw.dataset.key] ? "true" : "false");
+    });
+    render();
+  }
+
+  /* ========== Toast ========== */
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2400);
+  }
+
+  /* ========== Sound ========== */
+  function sound(kind){
+    if (!state.settings.sound) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = audioCtx || new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const t0 = audioCtx.currentTime;
+      const note = (freq, start, dur, type = "sine", vol = 0.06) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t0 + start);
+        g.gain.setValueAtTime(0.0001, t0 + start);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + start + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + start + dur);
+        o.connect(g).connect(audioCtx.destination);
+        o.start(t0 + start);
+        o.stop(t0 + start + dur + 0.03);
+      };
+      if (kind === "place"){ note(620, 0, 0.12, "sine", 0.055); note(930, 0.045, 0.13, "sine", 0.03); }
+      else if (kind === "soft") note(420, 0, 0.08, "sine", 0.035);
+      else if (kind === "note") note(540, 0, 0.06, "triangle", 0.032);
+      else if (kind === "error"){ note(190, 0, 0.16, "square", 0.04); note(145, 0.1, 0.2, "square", 0.035); }
+      else if (kind === "hint"){ note(780, 0, 0.13, "sine", 0.045); note(1040, 0.08, 0.17, "sine", 0.035); }
+      else if (kind === "win"){ [523, 659, 784, 1047].forEach((f, i) => note(f, i * 0.14, 0.4, "triangle", 0.055)); }
+    } catch (e) {}
+  }
+
+  /* ========== Confetti ========== */
+  function confetti(){
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const canvas = $("#fx");
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext("2d");
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth, h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const colors = ["#7c5cff", "#b39bff", "#4dd4ac", "#ffd166", "#ff7a9c", "#5bc0ff"];
+    const parts = Array.from({ length: 150 }, () => ({
+      x: w * 0.5 + (Math.random() - 0.5) * w * 0.4,
+      y: h * 0.34 + (Math.random() - 0.5) * 70,
+      vx: (Math.random() - 0.5) * 8,
+      vy: -Math.random() * 9 - 3,
+      g: 0.17 + Math.random() * 0.1,
+      s: 5 + Math.random() * 7,
+      rot: Math.random() * Math.PI,
+      vr: (Math.random() - 0.5) * 0.26,
+      color: colors[rnd(colors.length)]
+    }));
+
+    const start = performance.now();
+    function frame(t){
+      const elapsed = (t - start) / 1000;
+      ctx.clearRect(0, 0, w, h);
+      for (const p of parts){
+        p.vy += p.g;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.995;
+        p.rot += p.vr;
+        if (p.y > h + 30) continue;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.max(0, 1 - Math.max(0, elapsed - 2.1) / 1.3);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.62);
+        ctx.restore();
+      }
+      if (elapsed < 3.5) requestAnimationFrame(frame);
+      else ctx.clearRect(0, 0, w, h);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ========== Timer ========== */
+  setInterval(() => {
+    if (state.running && !state.paused && !state.finished && !pausedByMenu){
+      state.time++;
+      updateHUD();
+      if (state.time % 10 === 0) saveGame();
+    }
+  }, 1000);
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && state.running && !state.paused && !state.finished && !settingsModal.classList.contains("open")) togglePause(true);
+  });
+
+  /* ========== Events ========== */
+  boardEl.addEventListener("click", e => {
+    const cell = e.target.closest(".cell");
+    if (!cell) return;
+    selectCell(+cell.dataset.i);
+  });
+
+  numBtns.forEach(btn => {
+    btn.addEventListener("click", () => inputDigit(+btn.dataset.d));
+  });
+
+  notesBtn.addEventListener("click", toggleNotesMode);
+  undoBtn.addEventListener("click", undo);
+  eraseBtn.addEventListener("click", eraseCell);
+  hintBtn.addEventListener("click", hint);
+  newGameBtn.addEventListener("click", () => requestNewGame());
+  pauseBtn.addEventListener("click", () => togglePause());
+
+  diffButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.diff === state.difficulty && state.running && !state.finished){
+        toast("همین سطح در حال بازی است");
+        return;
+      }
+      requestNewGame(btn.dataset.diff);
+    });
+  });
+
+  $("#themeBtn").addEventListener("click", () => {
+    state.settings.dark = !state.settings.dark;
+    applySettings();
+    savePrefs();
+  });
+
+  $("#soundBtn").addEventListener("click", () => {
+    state.settings.sound = !state.settings.sound;
+    applySettings();
+    savePrefs();
+    if (state.settings.sound) sound("soft");
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+
+    const openModal = $(".modal.open");
+    if (openModal){
+      if (e.key === "Escape"){
+        if (openModal === settingsModal) closeSettings();
+        else closeWin();
+      }
+      return;
+    }
+
+    if (e.key === "Escape"){
+      if (overlayMode === "confirm") cancelNewGame();
+      else if (state.paused) togglePause(false);
+      return;
+    }
+    if (e.key === " "){
+      if (e.target && e.target.closest && e.target.closest("button")) return;
+      e.preventDefault();
+      togglePause();
+      return;
+    }
+    if ((e.key === "n" || e.key === "N" || e.key === "ن") && !e.ctrlKey && !e.metaKey){
+      e.preventDefault();
+      toggleNotesMode();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")){
+      e.preventDefault();
+      undo();
+      return;
+    }
+    if (e.key === "Backspace" || e.key === "Delete"){
+      e.preventDefault();
+      eraseCell();
+      return;
+    }
+    if ((e.key === "h" || e.key === "H") && !e.ctrlKey && !e.metaKey){
+      e.preventDefault();
+      hint();
+      return;
+    }
+
+    if (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowRight"){
+      e.preventDefault();
+      if (!state.running || state.paused || state.finished) return;
+      let i = state.selected;
+      if (i == null) i = 40;
+      let r = (i / 9) | 0, c = i % 9;
+      if (e.key === "ArrowRight") c = Math.min(8, c + 1);
+      if (e.key === "ArrowLeft") c = Math.max(0, c - 1);
+      if (e.key === "ArrowDown") r = Math.min(8, r + 1);
+      if (e.key === "ArrowUp") r = Math.max(0, r - 1);
+      selectCell(r * 9 + c);
+      return;
+    }
+
+    const digitMap = {
+      "1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9,
+      "۱":1,"۲":2,"۳":3,"۴":4,"۵":5,"۶":6,"۷":7,"۸":8,"۹":9
+    };
+    if (digitMap[e.key] !== undefined){
+      e.preventDefault();
+      inputDigit(digitMap[e.key]);
+    }
+  });
+
+  /* ========== Boot ========== */
+  function boot(){
+    buildBoard();
+    loadPrefs();
+    applySettings();
+
+    const restored = restoreGame();
+    if (restored){
+      toast("بازی ناتمام قبلی ادامه یافت");
+    } else {
+      newGame("medium");
+    }
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
