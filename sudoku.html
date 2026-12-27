@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f4fc">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%236a5af9%22/%3E%3Ctext x=%2250%22 y=%2270%22 font-size=%2262%22 font-family=%22Tahoma%22 font-weight=%22bold%22 text-anchor=%22middle%22 fill=%22white%22%3E%DB%B9%3C/text%3E%3C/svg%3E">
-<title>سودوکو — چالش منطق و تمرکز</title>
+<title>سودوکو نووا — چالش منطق و تمرکز</title>
 <script>
   try {
     var __p = JSON.parse(localStorage.getItem('sudoku.prefs.v1') || 'null');
@@ -457,35 +457,54 @@
     .action{height:62px}
   }
   @media (max-width:640px){
-    .hud{gap:6px}
-    .chip{padding:6px 9px; gap:7px; flex:1; justify-content:center}
-    .chip-ic{width:26px; height:26px; border-radius:9px}
-    .chip strong{font-size:13px}
-    .chip span.lb{font-size:10px}
-    .hud .pause{flex:none; width:46px}
-    .numpad{grid-template-columns:repeat(9,1fr); gap:5px}
-    .num{height:48px; font-size:20px; border-radius:11px}
+    .app{padding:8px 10px 10px; max-height:100dvh}
+    .topbar{margin-bottom:8px; gap:8px}
+    .brand{gap:9px}
+    .logo{width:36px; height:36px; border-radius:11px; font-size:18px}
+    .brand h1{font-size:17px; line-height:1.2}
+    .top-actions{gap:6px}
+    .icon-btn{width:36px; height:36px; border-radius:10px}
+    .icon-btn svg{width:17px; height:17px}
+    .diff-bar{margin-bottom:8px}
+    .seg{padding:3px; gap:2px; border-radius:12px}
+    .seg button{padding:6px 11px; font-size:12px; border-radius:9px}
+    .play{gap:9px}
+    .hud{gap:5px; margin-bottom:8px}
+    .chip{padding:5px 7px; gap:6px; flex:1; justify-content:center; border-radius:11px}
+    .chip-ic{width:23px; height:23px; border-radius:7px}
+    .chip-ic svg{width:13px; height:13px}
+    .chip strong{font-size:12px}
+    .chip span.lb{font-size:9.5px}
+    .hud .pause{flex:none; width:38px; min-height:38px; border-radius:11px}
+    .board-card{padding:5px; border-radius:15px}
+    .board{border-radius:10px; max-height:54dvh; margin:0 auto}
+    .board-overlay{border-radius:15px}
+    .panel{padding:9px; gap:7px; border-radius:15px}
+    .numpad{grid-template-columns:repeat(9,1fr); gap:4px}
+    .num{height:38px; font-size:18px; border-radius:9px}
     .num .num-count{display:none}
-    .action{height:60px; font-size:11.5px; gap:4px}
-    .action svg{width:18px; height:18px}
-    .panel{padding:13px; gap:10px}
-    .board-card{padding:7px; border-radius:18px}
-    .board{border-radius:11px}
-    .board-overlay{border-radius:18px}
+    .actions{grid-template-columns:repeat(4,1fr); gap:5px}
+    .action{height:48px; font-size:10.5px; gap:3px; border-radius:11px}
+    .action svg{width:16px; height:16px}
+    .progress{padding:0}
+    .progress-head{margin-bottom:4px; font-size:10.5px}
+    .bar{height:6px}
+    .new-game{height:40px; font-size:13px; border-radius:11px}
+    .tip{display:none}
   }
   @media (max-width:420px){
     .chip-ic{display:none}
-    .chip{padding:7px 8px}
-    .num{height:42px; font-size:18px}
-    .seg button{padding:8px 12px; font-size:12.5px}
-    .brand h1{font-size:19px}
-    .logo{width:42px; height:42px; border-radius:13px; font-size:21px}
+    .chip{padding:5px 6px}
+    .num{height:36px; font-size:17px}
+    .seg button{padding:5px 9px; font-size:11.5px}
+    .brand h1{font-size:16px}
+    .logo{width:34px; height:34px; border-radius:10px; font-size:17px}
   }
   @media (max-width:380px){
-    .cell{font-size:16px}
-    .num{height:38px; font-size:16px}
-    .action{height:56px}
-    .brand h1{font-size:18px}
+    .cell{font-size:15px}
+    .num{height:34px; font-size:15px}
+    .action{height:44px; font-size:10px}
+    .brand h1{font-size:15px}
   }
   @media (prefers-reduced-motion: reduce){
     *, *::before, *::after{animation-duration:.001s !important; transition-duration:.001s !important}
@@ -498,7 +517,7 @@
     <div class="brand">
       <div class="logo" aria-hidden="true">۹</div>
       <div>
-        <h1>سودوکو</h1>
+        <h1>سودوکو نووا</h1>
         <div dir="ltr" style="font:700 12px/1.4 Arial,sans-serif;color:var(--muted);text-align:right;white-space:nowrap">EAD-V1.1</div>
         <p>چالش منطق و تمرکز</p>
       </div>
